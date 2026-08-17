@@ -24,4 +24,7 @@ export const config = {
   // en una sola linea con "\n" escapados, hay que des-escaparlos antes de usarla.
   githubPrivateKey: requireEnv("GITHUB_PRIVATE_KEY").replace(/\\n/g, "\n"),
   githubWebhookSecret: requireEnv("GITHUB_WEBHOOK_SECRET"),
+  // Default a localhost para correr las apps fuera de Docker; dentro de Docker
+  // el .env define redis://redis:6379 (hostname de la red de docker-compose).
+  redisUrl: process.env.REDIS_URL ?? "redis://localhost:6379",
 };

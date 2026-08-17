@@ -2,13 +2,15 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copiamos todo el monorepo para que los workspaces funcionen
-COPY package.json ./
+# Copiamos manifiestos + lockfile primero para aprovechar la caché de capas:
+# npm install solo se re-ejecuta si cambian las dependencias.
+COPY package.json package-lock.json ./
 COPY packages/ ./packages/
-COPY apps/api/ ./apps/api/
+COPY apps/ ./apps/
 
+# Instala todos los workspaces (coincide con el lockfile) y linkea @pr-bot/shared.
 RUN npm install
 
-WORKDIR /app/apps/api
-
-CMD ["npm", "run", "dev"]
+# WORKDIR queda en la raíz del monorepo: así `npm run dev -w apps/api`
+# (el command del docker-compose) resuelve el workspace correctamente.
+CMD ["npm", "run", "dev", "-w", "apps/api"]

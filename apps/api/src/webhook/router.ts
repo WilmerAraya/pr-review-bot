@@ -2,7 +2,11 @@ import { Router, Request } from "express";
 import express from "express";
 import { config } from "../config.js";
 import { verifySignature } from "./verifySignature.js";
-import { getInstallationOctokit } from "../github/app.js";
+import { enqueueReview } from "../queue/reviewQueue.js";
+
+// Acciones de pull_request que disparan una review. Ignoramos las demás
+// (closed, labeled, etc.) para no encolar trabajo innecesario.
+const REVIEWABLE_ACTIONS = new Set(["opened", "synchronize", "reopened"]);
 
 export const webhookRouter = Router();
 
@@ -30,15 +34,20 @@ webhookRouter.post("/github", captureRawBody, async (req, res) => {
   const action = req.body.action ?? "(sin action, ej: ping)";
   console.log(`[webhook] evento=${event} action=${action}`);
 
-  const installationId = req.body.installation?.id;
-  if (installationId) {
-    try {
-      await getInstallationOctokit(installationId);
-      console.log(`[webhook] installation token OK para installation=${installationId}`);
-    } catch (err) {
-      console.error("[webhook] fallo al obtener installation token", err);
-    }
+  // Solo encolamos reviews para pull_request con acciones relevantes.
+  if (event === "pull_request" && REVIEWABLE_ACTIONS.has(action)) {
+    await enqueueReview({
+      owner: req.body.repository.owner.login,
+      repo: req.body.repository.name,
+      prNumber: req.body.pull_request.number,
+      installationId: req.body.installation.id,
+      action,
+    });
+    console.log(
+      `[webhook] job encolado para ${req.body.repository.owner.login}/${req.body.repository.name}#${req.body.pull_request.number}`
+    );
   }
 
+  // Respondemos 200 rápido: el trabajo pesado corre async en el worker.
   res.status(200).json({ received: true });
 });

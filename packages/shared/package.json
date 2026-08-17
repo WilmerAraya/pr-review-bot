@@ -1,5 +1,13 @@
 {
   "name": "@pr-bot/shared",
   "version": "1.0.0",
-  "main": "src/index.ts"
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  }
 }
