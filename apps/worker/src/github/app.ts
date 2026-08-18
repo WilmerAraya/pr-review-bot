@@ -9,3 +9,5 @@ export const githubApp = new App({
 export function getInstallationOctokit(installationId: number) {
   return githubApp.getInstallationOctokit(installationId);
 }
+
+export type InstallationOctokit = Awaited<ReturnType<typeof getInstallationOctokit>>;

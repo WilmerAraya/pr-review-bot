@@ -1,14 +1,33 @@
+import Anthropic from "@anthropic-ai/sdk";
 import type { PRReviewer, ReviewInput, ReviewResult } from "../PRReviewer.js";
+import { SYSTEM_PROMPT, buildUserMessage } from "../prompt.js";
+import { config } from "../../config.js";
 
-// ADAPTER: la implementación concreta con Claude.
-// Este es el ÚNICO archivo que conoce el detalle "usamos Claude" — en Día 3
-// acá adentro va a vivir la llamada a @anthropic-ai/sdk. Hoy es un stub que
-// solo prueba que el cableado port -> adapter funciona de punta a punta.
+// ADAPTER: la implementación concreta con Claude (Anthropic directo, no vía proxy).
+// Este es el ÚNICO archivo que conoce el detalle "usamos Claude" — arma el
+// request específico de este proveedor (adaptive thinking, effort).
 export class ClaudeReviewer implements PRReviewer {
+  private client = new Anthropic({ apiKey: config.anthropicApiKey });
+
   async review(input: ReviewInput): Promise<ReviewResult> {
-    // Día 3: traer el diff del PR, armar el prompt, llamar a Claude, parsear.
-    return {
-      summary: `(stub Claude) review pendiente de ${input.owner}/${input.repo}#${input.prNumber}`,
-    };
+    // Streaming: el diff puede ser largo y la review también, así que
+    // evitamos el timeout HTTP de un request no-streaming.
+    const stream = this.client.messages.stream({
+      model: config.claudeModel,
+      max_tokens: 8000,
+      system: SYSTEM_PROMPT,
+      thinking: { type: "adaptive" },
+      output_config: { effort: config.claudeEffort as Anthropic.Messages.OutputConfig["effort"] },
+      messages: [{ role: "user", content: buildUserMessage(input) }],
+    });
+
+    const response = await stream.finalMessage();
+
+    if (response.stop_reason === "refusal") {
+      return { body: "⚠️ Claude no pudo generar la review (refusal de seguridad)." };
+    }
+
+    const textBlock = response.content.find((b) => b.type === "text");
+    return { body: textBlock?.text ?? "(Claude no devolvió contenido de texto)" };
   }
 }

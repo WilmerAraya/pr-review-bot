@@ -3,16 +3,17 @@
 // (ClaudeReviewer, etc.) implementan esta interface; el use case depende solo
 // de acá. Así, cambiar de modelo no toca la lógica, solo se agrega un adapter.
 
-/** Lo que necesita un reviewer para trabajar. En Día 3 sumará diff, archivos, etc. */
+/** Lo que necesita un reviewer para trabajar: el contenido del PR, no cómo se obtuvo. */
 export interface ReviewInput {
-  owner: string;
-  repo: string;
-  prNumber: number;
+  title: string;
+  description: string;
+  /** Diff ya armado en texto (filtrado y acotado por el use case antes de llegar acá). */
+  diff: string;
 }
 
-/** El resultado de una review. En Día 3 sumará los comentarios concretos. */
+/** El resultado de una review: markdown listo para postear como comentario. */
 export interface ReviewResult {
-  summary: string;
+  body: string;
 }
 
 /** Cualquier motor capaz de revisar un PR implementa esto. */

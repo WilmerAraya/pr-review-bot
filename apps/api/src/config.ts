@@ -19,10 +19,9 @@ function requireEnv(name: string): string {
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
-  githubAppId: requireEnv("GITHUB_APP_ID"),
-  // GitHub entrega la private key en formato PEM multilinea; si .env la guarda
-  // en una sola linea con "\n" escapados, hay que des-escaparlos antes de usarla.
-  githubPrivateKey: requireEnv("GITHUB_PRIVATE_KEY").replace(/\\n/g, "\n"),
+  // El api solo valida la firma del webhook y encola — ya no habla con la API
+  // de GitHub directamente (eso lo hace el worker), así que no necesita
+  // GITHUB_APP_ID/GITHUB_PRIVATE_KEY.
   githubWebhookSecret: requireEnv("GITHUB_WEBHOOK_SECRET"),
   // Default a localhost para correr las apps fuera de Docker; dentro de Docker
   // el .env define redis://redis:6379 (hostname de la red de docker-compose).
