@@ -29,6 +29,10 @@ export class DeepSeekReviewer implements PRReviewer {
     const textBlock = response.content.find((b) => b.type === "text");
     return {
       body: textBlock?.text ?? "(DeepSeek no devolvió contenido de texto)",
+      usage: {
+        inputTokens: response.usage.input_tokens,
+        outputTokens: response.usage.output_tokens,
+      },
     };
   }
 }

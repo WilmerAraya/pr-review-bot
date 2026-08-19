@@ -14,7 +14,7 @@ const BOT_MARKER = "<!-- pr-review-bot:review -->";
 export async function postReviewComment(
   octokit: InstallationOctokit,
   params: { owner: string; repo: string; prNumber: number; body: string }
-): Promise<void> {
+): Promise<string> {
   const { owner, repo, prNumber, body } = params;
   const fullBody = `${BOT_MARKER}\n${body}`;
 
@@ -27,14 +27,16 @@ export async function postReviewComment(
   const existing = comments.find((c: { body?: string }) => c.body?.includes(BOT_MARKER));
 
   if (existing) {
-    await octokit.request(
+    const { data } = await octokit.request(
       "PATCH /repos/{owner}/{repo}/issues/comments/{comment_id}",
       { owner, repo, comment_id: existing.id, body: fullBody }
     );
-  } else {
-    await octokit.request(
-      "POST /repos/{owner}/{repo}/issues/{issue_number}/comments",
-      { owner, repo, issue_number: prNumber, body: fullBody }
-    );
+    return data.html_url;
   }
+
+  const { data } = await octokit.request(
+    "POST /repos/{owner}/{repo}/issues/{issue_number}/comments",
+    { owner, repo, issue_number: prNumber, body: fullBody }
+  );
+  return data.html_url;
 }

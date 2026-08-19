@@ -25,6 +25,12 @@ export class GeminiReviewer implements PRReviewer {
     });
 
     const body = completion.choices[0]?.message?.content;
-    return { body: body ?? "(Gemini no devolvió contenido de texto)" };
+    return {
+      body: body ?? "(Gemini no devolvió contenido de texto)",
+      usage: {
+        inputTokens: completion.usage?.prompt_tokens ?? null,
+        outputTokens: completion.usage?.completion_tokens ?? null,
+      },
+    };
   }
 }

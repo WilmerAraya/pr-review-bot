@@ -14,6 +14,16 @@ export interface ReviewInput {
 /** El resultado de una review: markdown listo para postear como comentario. */
 export interface ReviewResult {
   body: string;
+  /**
+   * Consumo de tokens, normalizado al formato del port. Cada adapter lo
+   * traduce desde la forma que use su SDK (Anthropic: input_tokens/
+   * output_tokens; OpenAI: prompt_tokens/completion_tokens). null si el
+   * proveedor no lo reporta.
+   */
+  usage: {
+    inputTokens: number | null;
+    outputTokens: number | null;
+  };
 }
 
 /** Cualquier motor capaz de revisar un PR implementa esto. */

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "docker compose up",
     "dev:api": "npm run dev -w apps/api",
-    "dev:worker": "npm run dev -w apps/worker"
+    "dev:worker": "npm run dev -w apps/worker",
+    "dev:dashboard": "npm run dev -w apps/dashboard"
   }
 }

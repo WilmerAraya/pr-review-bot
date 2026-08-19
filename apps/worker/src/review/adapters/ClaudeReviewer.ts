@@ -23,11 +23,16 @@ export class ClaudeReviewer implements PRReviewer {
 
     const response = await stream.finalMessage();
 
+    const usage = {
+      inputTokens: response.usage.input_tokens,
+      outputTokens: response.usage.output_tokens,
+    };
+
     if (response.stop_reason === "refusal") {
-      return { body: "⚠️ Claude no pudo generar la review (refusal de seguridad)." };
+      return { body: "⚠️ Claude no pudo generar la review (refusal de seguridad).", usage };
     }
 
     const textBlock = response.content.find((b) => b.type === "text");
-    return { body: textBlock?.text ?? "(Claude no devolvió contenido de texto)" };
+    return { body: textBlock?.text ?? "(Claude no devolvió contenido de texto)", usage };
   }
 }

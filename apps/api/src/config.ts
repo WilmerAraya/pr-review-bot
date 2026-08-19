@@ -26,4 +26,8 @@ export const config = {
   // Default a localhost para correr las apps fuera de Docker; dentro de Docker
   // el .env define redis://redis:6379 (hostname de la red de docker-compose).
   redisUrl: process.env.REDIS_URL ?? "redis://localhost:6379",
+  databaseUrl: requireEnv("DATABASE_URL"),
+  // Origen permitido para las requests del dashboard (CORS). En dev, Vite
+  // sirve en el puerto 5173 por default.
+  dashboardOrigin: process.env.DASHBOARD_ORIGIN ?? "http://localhost:5173",
 };
