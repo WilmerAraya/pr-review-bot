@@ -2,6 +2,8 @@
 
 GitHub App que revisa Pull Requests automáticamente usando IA (Claude, DeepSeek o Gemini, intercambiables) y postea el resultado como comentario en el PR. Incluye dashboard con historial de reviews.
 
+> 🤖 Este proyecto fue construido con la asistencia de [Claude Code](https://claude.com/claude-code) (Anthropic) — código, arquitectura y este mismo README se armaron en colaboración con la IA, no solo el código que el bot termina revisando.
+
 ![Dashboard](docs/screenshots/dashboard.png)
 
 ## Cómo funciona
@@ -142,10 +144,17 @@ packages/
 
 ## Estado del proyecto
 
-Desarrollado en 5 días, cada uno con su propio commit:
+Desarrollado en 5 días, cada uno con su propio commit, en pair-programming con Claude Code: planificando cada día, revisando cada decisión de arquitectura, y probando todo end-to-end contra servicios reales (GitHub, Anthropic, DeepSeek, Gemini) antes de darlo por terminado.
 
 1. **GitHub App auth** — validación de firma de webhook, JWT + installation tokens
 2. **Cola y worker** — BullMQ con idempotencia y reintentos, arquitectura clean (port/adapter/factory)
 3. **Integración con IA** — tres proveedores intercambiables (Claude/DeepSeek/Gemini), traer diff, postear comentario
 4. **Dashboard + PostgreSQL** — log de reviews, API REST, frontend
 5. **Documentación** — este README (el deploy a un servicio pago quedó fuera de alcance a propósito; correr local + Docker Compose cubre el objetivo de mostrar el proyecto funcionando)
+
+## Roadmap
+
+Ideas para seguir, todavía no implementadas:
+
+- **Personalización del bot por repo desde el dashboard** — hoy el prompt que usa la IA es fijo e igual para todos los repos (`apps/worker/src/review/prompt.ts`). La idea es permitir que cada repo tenga su propia configuración: instrucciones custom (convenciones del equipo, qué reportar o ignorar, contexto de negocio), y opcionalmente su propio proveedor/modelo. Encajaría como una tabla `repo_configs` (owner/repo, instrucciones, proveedor, activado/desactivado) que el worker consulta antes de armar el prompt — el `PRReviewer` (port) no cambia, solo se enriquece el input antes de llegar a él, igual que ya separamos "quién revisa" de "cómo se revisa".
+- **Login con GitHub + pantalla de repos** — requisito del punto anterior: en cuanto el dashboard deja de ser de solo lectura, hace falta saber quién tiene permiso de editar la config de qué repo. Se resolvería con OAuth de GitHub (la sección "Identifying and authorizing users" de la GitHub App, que hoy queda sin usar a propósito) — GitHub ya es la fuente de verdad de permisos, no hace falta un sistema de usuarios propio. El dashboard sumaría una pantalla de "tus repos" (via la installation del usuario logueado) como entrada a la config de cada uno.
