@@ -1,79 +1,91 @@
 # PR Review Bot
 
-GitHub App que revisa PRs automáticamente usando Claude AI.
+GitHub App that automatically reviews PRs using AI (Claude, DeepSeek, or Gemini — swappable via config).
 
-## Estructura del monorepo
+## Monorepo structure
 
-- `apps/api/` — Express server: recibe webhooks de GitHub y sirve la API del dashboard
-- `apps/worker/` — BullMQ worker: procesa reviews de forma asíncrona
-- `apps/dashboard/` — React frontend: visualiza historial de reviews
-- `packages/shared/` — Tipos TypeScript compartidos entre apps
+- `apps/api/` — Express server: receives GitHub webhooks and serves the dashboard API
+- `apps/worker/` — BullMQ worker: processes reviews asynchronously
+- `apps/dashboard/` — React frontend: displays review history
+- `packages/shared/` — TypeScript types shared between api and worker (the queue job contract)
+- `packages/db/` — Postgres pool, hand-written migrations, and the reviews repository
 
 ## Stack
 
-- Node.js 20 + TypeScript
-- Express (API y webhooks)
-- BullMQ + Redis (cola async)
-- @octokit/app (GitHub App auth con JWT + installation tokens)
-- @anthropic-ai/sdk (Claude API)
-- PostgreSQL (logs de reviews)
-- Docker Compose (desarrollo local)
-- Railway (producción — un servicio por app)
+- Node.js 20 + strict TypeScript
+- Express (API and webhooks)
+- BullMQ + Redis (async queue)
+- `@octokit/app` (GitHub App auth: JWT + installation tokens)
+- `@anthropic-ai/sdk` / OpenAI SDK (Claude, DeepSeek, Gemini — see `apps/worker/src/review/`)
+- PostgreSQL (review logs), migrations applied by the api on startup, no ORM
+- React 19 + Vite 8 + Tailwind CSS 4 + shadcn/ui (dashboard), react-i18next (ES/EN)
+- Docker Compose (the only deployment target — see "Decisions made" below)
 
-## Levantar el proyecto
+## Running the project
 
 ```bash
-docker compose up        # levanta todo
-docker compose up api    # solo el api
-docker compose logs -f worker  # logs del worker
+docker compose up --build   # brings up all 5 services
+docker compose up api       # just the api
+docker compose logs -f worker  # worker logs
 ```
 
-## Reglas del proyecto
+## Project rules
 
-- NUNCA hardcodear secrets — siempre process.env
-- Todo webhook se valida con X-Hub-Signature-256 antes de procesarse
-- Jobs idempotentes — clave única: {owner}/{repo}#{pr_number}
-- Antes de postear comentario verificar que el bot no comentó antes
-- Reintentos con backoff exponencial en BullMQ
+- NEVER hardcode secrets — always `process.env`
+- Every webhook is verified with `X-Hub-Signature-256` before being processed
+- Jobs are idempotent — unique key: `{owner}/{repo}#{pr_number}`
+- Before posting a comment, check whether the bot already commented on that PR (edit instead of duplicating)
+- Exponential backoff retries in BullMQ
 
-## Variables de entorno
+## Environment variables
 
-Ver `.env.example` para la lista completa.
+See `.env.example` for the full, commented list.
 
-## Skills disponibles
+## Available skills
 
-- `/review-arch` — revisa decisiones de arquitectura
+- `next-step` — continue with the next step of the development plan below (`.claude/skills/next-step/`)
 
-## Plan de desarrollo
+## Development plan
 
-### Día 1 — GitHub App auth
+### Day 1 — GitHub App auth
 
-Crear la GitHub App en GitHub, configurar webhooks, implementar
-validación de firma X-Hub-Signature-256, auth con JWT + installation tokens.
+Create the GitHub App on GitHub, configure webhooks, implement
+`X-Hub-Signature-256` signature verification, JWT + installation token auth.
 
-### Día 2 — Cola y worker
+### Day 2 — Queue and worker
 
-Levantar BullMQ, implementar worker que consume jobs,
-manejo de reintentos y idempotencia.
+Set up BullMQ, implement the worker that consumes jobs,
+retry handling and idempotency.
 
-### Día 3 — Integración Claude
+### Day 3 — AI integration
 
-Armar prompt con el diff del PR, conectar API de Claude,
-postear comentario de vuelta en GitHub.
+Build the prompt from the PR diff, connect to the AI provider's API,
+post the comment back on GitHub. Ended up supporting three
+swappable providers (Claude, DeepSeek, Gemini) behind one interface
+(`PRReviewer`) instead of just Claude — see `apps/worker/src/review/`.
 
-### Día 4 — Dashboard + PostgreSQL
+### Day 4 — Dashboard + PostgreSQL
 
-Schema de base de datos para logs, Express API,
-frontend básico en React.
+Database schema for logs, Express API, React frontend.
 
-### Día 5 — Deploy Railway
+### Day 5 — Documentation
 
-Configurar 3 servicios, variables de entorno, URL pública para webhook.
+Originally planned as a Railway deploy; descoped in favor of thorough
+documentation (README with architecture, setup, and screenshots) —
+see "Decisions made" below for why.
 
-## Decisiones tomadas
+## Decisions made
 
-- Monorepo con npm workspaces
-- Procesos separados: api y worker como servicios independientes
-- Docker Compose para desarrollo local
-- Railway para producción
-- TypeScript estricto en todas las apps
+- Monorepo with npm workspaces
+- Separate processes: api and worker as independent services
+- Docker Compose for local development
+- **No paid production deployment.** A Railway deploy was scoped for Day 5 but
+  cut deliberately: this is a portfolio/learning project, not a service with
+  real users, so paying to keep it always-on wasn't worth it. Running the full
+  stack locally via Docker Compose, documented with a proper README and
+  screenshots, meets the actual goal — showing the project working end-to-end.
+- Strict TypeScript across all apps
+- Clean Architecture (ports & adapters) for the AI review step: the worker
+  depends on the `PRReviewer` interface, never on a concrete provider —
+  adding a new AI provider means adding one adapter file, not touching the
+  use case
